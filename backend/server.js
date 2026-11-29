@@ -9,10 +9,6 @@ dotenv.config();
 
 const app = express();
 
-// =====================================
-// CONFIGURATION
-// =====================================
-
 const PORT = process.env.PORT || 5001;
 
 const FRONTEND_URL = "https://findex-2.onrender.com";
@@ -21,12 +17,26 @@ const FRONTEND_URL = "https://findex-2.onrender.com";
 // CORS CONFIGURATION
 // =====================================
 
+const allowedOrigins = [
+    FRONTEND_URL,
+    "http://localhost:3000",
+    "http://localhost:5173"
+];
+
 app.use(cors({
-    origin: [
-        FRONTEND_URL,
-        "http://localhost:3000",
-        "http://localhost:5173"
-    ],
+    origin: function (origin, callback) {
+
+        // Allow requests without an origin
+        // and requests from approved websites
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        console.log("Blocked by CORS:", origin);
+
+        return callback(new Error("Not allowed by CORS"));
+    },
+
     methods: [
         "GET",
         "POST",
@@ -35,10 +45,13 @@ app.use(cors({
         "DELETE",
         "OPTIONS"
     ],
+
     allowedHeaders: [
         "Content-Type",
         "Authorization"
-    ]
+    ],
+
+    optionsSuccessStatus: 204
 }));
 
 // =====================================
@@ -53,23 +66,13 @@ app.use(express.urlencoded({
 }));
 
 // =====================================
-// STATIC FILES
+// STATIC UPLOADS
 // =====================================
 
 app.use(
     "/uploads",
     express.static(path.join(__dirname, "uploads"))
 );
-
-// =====================================
-// API ROUTES
-// =====================================
-
-app.use("/api/auth", require("./routes/authRoutes"));
-
-app.use("/api/items", require("./routes/itemRoutes"));
-
-app.use("/api/claims", require("./routes/claimRoutes"));
 
 // =====================================
 // HEALTH CHECK
@@ -88,6 +91,16 @@ app.get("/api/health", (req, res) => {
     });
 
 });
+
+// =====================================
+// API ROUTES
+// =====================================
+
+app.use("/api/auth", require("./routes/authRoutes"));
+
+app.use("/api/items", require("./routes/itemRoutes"));
+
+app.use("/api/claims", require("./routes/claimRoutes"));
 
 // =====================================
 // HOME ROUTE
@@ -117,7 +130,8 @@ app.use((req, res) => {
 
     res.status(404).json({
         success: false,
-        message: "Requested API route not found"
+        message: "Requested API route not found",
+        requestedUrl: req.originalUrl
     });
 
 });
@@ -128,7 +142,7 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
 
-    console.error("Server Error:", err.message);
+    console.error("Server Error:", err);
 
     res.status(err.status || 500).json({
         success: false,
@@ -153,21 +167,16 @@ const startServer = async () => {
 
         await mongoose.connect(process.env.MONGO_URI);
 
-        console.log("✅ MongoDB Connected Successfully!");
-
-        console.log(
-            "MongoDB Connection Status:",
-            mongoose.connection.readyState
-        );
+        console.log("MongoDB Connected Successfully!");
 
         app.listen(PORT, "0.0.0.0", () => {
 
             console.log(
-                `🚀 FINDEX Backend running on port ${PORT}`
+                `FINDEX Backend running on port ${PORT}`
             );
 
             console.log(
-                `🌐 Frontend: ${FRONTEND_URL}`
+                `Frontend URL: ${FRONTEND_URL}`
             );
 
         });
@@ -175,7 +184,7 @@ const startServer = async () => {
     } catch (error) {
 
         console.error(
-            "❌ Database/Server Startup Error:",
+            "Database/Server Startup Error:",
             error.message
         );
 
@@ -184,9 +193,5 @@ const startServer = async () => {
     }
 
 };
-
-// =====================================
-// START APPLICATION
-// =====================================
 
 startServer();
