@@ -1,4 +1,5 @@
-const API = "http://localhost:5000/api";
+
+const API = "https://findex-kbud.onrender.com/api";
 
 let token = localStorage.getItem("findexToken") || "";
 let currentUser = null;
@@ -47,7 +48,7 @@ function getImageUrl(image) {
 
     return image.startsWith("http")
         ? image
-        : `http://localhost:5000${image}`;
+        : `https://findex-kbud.onrender.com${image}`;
 }
 
 /* NAVIGATION */
